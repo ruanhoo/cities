@@ -1,0 +1,24 @@
+# Cartoon city maps 🌀
+
+All the cartoon city maps in one repo, published together on GitHub Pages.
+
+| Folder | City | Map | Living city |
+| --- | --- | --- | --- |
+| `xian/` | Xi'an 西安 | `xian/` | `xian/city/` |
+| `vancouver/` | Vancouver 温哥华 | `vancouver/` | `vancouver/living/` |
+| `maldives/` | Maldives 马尔代夫 | `maldives/` | `maldives/island/` |
+| `banff-jasper/` | Banff & Jasper 班夫与贾斯珀 | `banff-jasper/` | `banff-jasper/living/` |
+| `tokyo/` | Tokyo 东京 | `tokyo/` | `tokyo/living/` |
+
+Shared pieces:
+- `teleport/`: the portal between cities. `cities.json` is the only list of cities; see `teleport/README.md`.
+- `vendor/`: one copy of Leaflet and Leaflet.markercluster, used by every city map.
+- `index.html`: sends visitors to the teleport picker.
+
+Each folder was a separate repo before; its full history was kept when it was imported (`git log -- xian/`).
+
+## Run locally
+
+    python3 -m http.server 8000
+
+Then open http://localhost:8000/. All links are relative, so the teleport works locally with no extra setup.

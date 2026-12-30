@@ -1,4 +1,4 @@
-// Teleport client, loaded by every city page from https://ruanhoo.github.io/teleport/teleport.js
+// Teleport client, loaded by every city page from ../../teleport/teleport.js
 // It adds the toolbar button, draws the in-world portal, opens the picker (hosted on the teleport site) as a popup,
 // plays the swirl transition and shows the arrival toast. The list of cities lives only in ./cities.json.
 //
@@ -6,9 +6,11 @@
 // TELE.draw(...) for the portal object and TELE.hit(...) / TELE.open() for clicks.
 (() => {
   'use strict';
+  // The hub is the folder this script was loaded from, so it works the same on GitHub Pages and on any local server.
+  const SELF = document.currentScript && document.currentScript.src;
   const HUB = (() => {
     try { const h = new URLSearchParams(location.search).get('hub'); if (h && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(h)) return h; } catch (e) { /* ignore */ }
-    return 'https://ruanhoo.github.io/teleport/';
+    return SELF ? new URL('./', SELF).href : 'https://ruanhoo.github.io/cities/teleport/';
   })();
   const HUB_ORIGIN = new URL(HUB).origin;
   const T = {
@@ -89,7 +91,7 @@
   }
   function loadCities() {
     if (state.list) return state.list;
-    state.list = fetch(`${HUB}cities.json`, { cache: 'no-cache' }).then((r) => r.json()).then((j) => { CITIES.splice(0, CITIES.length, ...(j.cities || [])); return CITIES; }).catch(() => CITIES);
+    state.list = fetch(`${HUB}cities.json`, { cache: 'no-cache' }).then((r) => r.json()).then((j) => { CITIES.splice(0, CITIES.length, ...(j.cities || []).map((c) => ({ ...c, url: new URL(c.url, HUB).href }))); return CITIES; }).catch(() => CITIES);
     return state.list;
   }
   function arrival() {

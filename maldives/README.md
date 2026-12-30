@@ -5,7 +5,7 @@ A cartoon-style guide to the Maldives with two ways to explore:
 - **Classic map** (`index.html`): an interactive Leaflet map with hotels, local islands, sea-life areas and getting-around spots, filters, a place list and an EN / 中文 toggle.
 - **Living island** (`island/index.html`): a canvas world you can wander. Little guests stroll between resorts, hop on buggies, cross the lagoons by speedboat and seaplane, while manta rays, whale sharks, turtles, dolphins and reef sharks swim in their home waters. Dawn, day, dusk and night, a bird's-eye view, follow-a-guest / buggy / sea-life modes and a journal.
 
-Live site: https://ruanhoo.github.io/maldives/
+Live site: https://ruanhoo.github.io/cities/maldives/
 
 ## Run locally
 
@@ -45,4 +45,4 @@ Add an entry to `js/data.js` (`id`, `type`, `emoji`, `district`, `name`, `zh`, `
 - Map data © OpenStreetMap contributors.
 
 ## Teleport
-The island loads the shared teleport client from https://ruanhoo.github.io/teleport/ (toolbar button plus a portal on the airport island). The picker and the list of cities live in that site, so nothing here changes when a city is added. Debug: `?portal=1` frames the portal, `?portal=open` opens the picker.
+The island loads the shared teleport client from `../teleport/` (toolbar button plus a portal on the airport island). The picker and the list of cities live in that folder, so nothing here changes when a city is added. Debug: `?portal=1` frames the portal, `?portal=open` opens the picker.

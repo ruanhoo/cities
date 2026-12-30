@@ -85,7 +85,7 @@
     else if (m.type === 'teleport:lang') { lang = m.lang === 'zh' ? 'zh' : 'en'; if (root.classList.contains('show')) render(); }
   });
   fetch('cities.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => {
-    cities = (j.cities || []).filter((c) => !c.hidden); loaded = true;
+    cities = (j.cities || []).filter((c) => !c.hidden).map((c) => ({ ...c, url: new URL(c.url, location.href).href })); loaded = true;
     if (embedded) window.parent.postMessage({ type: 'teleport:ready' }, '*');
     if (wantOpen) show();
   }).catch(() => { if (embedded) window.parent.postMessage({ type: 'teleport:close' }, '*'); });

@@ -4,7 +4,7 @@ A mobile-friendly, English / 中文 tourism site for Vancouver and the places pe
 the Sea-to-Sky Highway and Gondola up to Whistler, Victoria and Vancouver Island, and the Fraser Valley east to Hope.
 Food covers many cuisines (Hong Kong and Cantonese in Richmond, Japanese, Korean, Vietnamese, Punjabi, Filipino, Persian, Greek and more).
 
-Live site: https://ruanhoo.github.io/vancouver/
+Live site: https://ruanhoo.github.io/cities/vancouver/
 
 ## Two views
 
