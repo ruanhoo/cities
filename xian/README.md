@@ -33,3 +33,4 @@ A second, canvas-drawn "living city" take on the same data: open http://localhos
 - New place: add it to `js/data.js` and its Chinese `blurb`/`tip` under `places.zh` in `js/i18n.js` (falls back to English if missing).
 - Food pins mark good *areas* for a dish, not specific endorsed restaurants.
 - Layout: mobile = map on top + swipeable cards below; >=900px = card list left, map right.
+- The dentist (Huang Xinyi Dental Clinic, `type: 'clinic'`, `best: true`): there is no OpenStreetMap entry for the clinic, so the pin sits at the nearest street corner (Wenjing Rd × Fengcheng 8th Rd). `nofit: true` keeps this far-north pin out of the default map view. Clicking it plays one of six random little shows (`SHOWS` in `js/app.js`). In `city/` the clinic is pulled in to just south of the river (`OVERRIDE`) with Dr. Huang at the door; clicking plays a random show (`CLINIC_SHOWS` in `city/city.js`) with a synthesised sound, never the same show twice in a row.

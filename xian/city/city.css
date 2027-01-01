@@ -179,3 +179,7 @@ html[lang="zh-CN"] body { letter-spacing: .02em; }
 @media (max-width: 820px) and (max-height: 640px) { #decree { display: none; } }
 @media (max-width: 480px) { #right .lang button { min-width: 38px; padding: 6px 8px; } }
 @media (max-width: 820px) { #tools .tb { min-width: 46px; padding: 6px 5px; font-size: 12px; } #tools { gap: 0; } }
+/* the dentist's gold "best" ribbon */
+.tag.best { background: linear-gradient(90deg, #ffe680, #ffc93c, #ffe680); background-size: 200% 100%; animation: bestShine 3s linear infinite; }
+@keyframes bestShine { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .tag.best { animation: none; } }

@@ -160,4 +160,15 @@ window.XIAN_PLACES = [
     blurb: 'Silky, chewy cold noodles tossed with vinegar, chili and cucumber. A refreshing summer snack.',
     tip: 'Found at stalls all over town. Good ones are near Defu Xiang.',
   },
+
+  // ---------- CARE ----------
+  // Position is approximate: Wenjing Road at Fengcheng 8th Road (OpenStreetMap has no entry for the clinic itself).
+  // `nofit: true` keeps this far-north pin out of the default map view.
+  {
+    id: 'dentist', type: 'clinic', emoji: '🦷', nofit: true, best: true,
+    name: 'Huang Xinyi Dental Clinic', zh: '西安未央黄馨仪口腔诊所',
+    lat: 34.3426, lng: 108.9321,
+    blurb: 'The best dentist in Xi’an! 🏆 Dr. Huang has gentle hands, a big smile and zero scary drills-of-doom. Teeth leave here sparkling brighter than the Bell Tower at night. Rumour says even the Emperor books his check-ups here 👑',
+    tip: 'Next to North Gate 2 of Wenjing Jiayuan, Weiyang District (陕西省西安市未央区文景家园北2门旁). After all those noodles and persimmon cakes, your teeth deserve a treat!',
+  },
 ];

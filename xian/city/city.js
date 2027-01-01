@@ -32,7 +32,7 @@
   const placeText = (p, f) => (lang === 'zh' && BASE.places.zh[p.id] && BASE.places.zh[p.id][f]) || p[f];
   const nameOf = (p) => (lang === 'zh' ? p.zh : p.name);
   const subOf = (p) => (lang === 'zh' ? p.name : p.zh);
-  const typeLabel = (p) => tx(p.type === 'food' ? 'food' : 'sight');
+  const typeLabel = (p) => tx(p.type === 'food' ? 'food' : p.type === 'clinic' ? 'clinic' : 'sight');
 
   /* ================= colour helpers ================= */
   const hex2rgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -58,8 +58,9 @@
     tang:   { c: '#ffc93c', ids: ['biggoose', 'smallgoose', 'everbright', 'tangparadise', 'museum', 'paomo'] },
     daming: { c: '#7ccbf5', ids: ['daming'] },
     trip:   { c: '#ff9ebb', ids: ['terracotta', 'huaqing'] },
+    weiyang: { c: '#5cc8b0', ids: ['dentist'] },
   };
-  const ORDER = ['core', 'muslim', 'tang', 'daming', 'trip'];
+  const ORDER = ['core', 'muslim', 'tang', 'daming', 'trip', 'weiyang'];
   const distOf = {};
   ORDER.forEach((k) => DIST[k].ids.forEach((id) => { distOf[id] = k; }));
 
@@ -78,6 +79,7 @@
     daming:        { k: 'hall', roof: '#8a8f98', big: true },
     terracotta:    { k: 'army' },
     huaqing:       { k: 'hall', roof: '#c0532f' },
+    dentist:       { k: 'clinic' },
   };
   const WALLS = ['#fff1d6', '#ffe9c9', '#fde2e4', '#e3f4ec', '#e6f1fb', '#fff6c9'];
 
@@ -94,8 +96,9 @@
     if (x > WALL.x0 && x < WALL.x1 && y > WALL.y0 && y < WALL.y1) { const r = Math.hypot(x, y); const f = 1 + Math.exp(-((r / 210) ** 2)); x *= f; y *= f; }
     return [squeeze(x, WALL.x0, WALL.x1), squeeze(y, WALL.y0, WALL.y1)];
   }
-  const OVERRIDE = { citywall: [0, WALL.y1 + WALL.t / 2], huaqing: [1480, -300], terracotta: [1740, -520] }; // far day trips + the South Gate on the wall
-  const PINNED = new Set(['belltower', 'citywall', 'huaqing', 'terracotta']);
+  // far day trips, the South Gate on the wall, and the dentist (really ~6 km north; pulled in to sit just south of the river)
+  const OVERRIDE = { citywall: [0, WALL.y1 + WALL.t / 2], huaqing: [1480, -300], terracotta: [1740, -520], dentist: [-260, -905] };
+  const PINNED = new Set(['belltower', 'citywall', 'huaqing', 'terracotta', 'dentist']);
 
   const buildings = [];
   const bById = new Map();
@@ -109,6 +112,7 @@
     else if (kind.k === 'gate') { b.w = 78; b.hh = 62; }
     else if (kind.k === 'paifang') { b.w = 72; b.hh = 56; }
     else if (kind.k === 'army') { b.w = 64; b.hh = 40; }
+    else if (kind.k === 'clinic') { b.w = 76; b.hh = 104; }
     else { b.w = kind.big ? 84 : 72; b.hh = kind.big ? 62 : 54; }
     b.wall = kind.wall || WALLS[idx % WALLS.length];
     buildings.push(b); bById.set(p.id, b);
@@ -165,6 +169,7 @@
   addRoad([[797, 0], [1000, 0], [1200, 0], [1330, -120], [1480, -284]], 24, true);
   addRoad([[1480, -284], [1480, -400], [1600, -504], [1740, -504]], 20, true);
   addRoad([[-533, 0], [-650, 0], [-780, 0]], 22, true);
+  addRoad([[0, -880], [-130, -880], [-260, -880]], 18, true); // spur west to the dentist
 
   function nearestNode(x, y) {
     let bi = 0; let bd = Infinity;
@@ -329,6 +334,7 @@
     const r = Math.random(); const b = pick(buildings); let text;
     if (r < 0.45) { const foods = buildings.filter((x) => x.p.type === 'food'); text = fill(pick(tx('declFood')), { s: nameOf(pick(foods).p) }); }
     else if (r < 0.75) { const sights = buildings.filter((x) => x.p.type === 'sight'); text = fill(pick(tx('declSight')), { s: nameOf(pick(sights).p) }); }
+    else if (r < 0.83) text = fill(pick(tx('declDentist')), { s: nameOf(bById.get('dentist').p) });
     else text = pick(tx('declGen'));
     void b;
     say(emperor, text, 7);
@@ -340,11 +346,11 @@
     if (p.target === 'place') {
       const b = buildings[p.to];
       p.wait = 4 + Math.random() * 6;
-      const isFood = b.p.type === 'food';
-      say(p, fill(pick(tx(isFood ? 'eatFood' : 'seeSight')), { s: nameOf(b.p) }), 4);
-      heart(p, isFood ? '💛' : '✨');
+      const isFood = b.p.type === 'food'; const isClinic = b.p.type === 'clinic';
+      say(p, fill(pick(tx(isFood ? 'eatFood' : isClinic ? 'visitDentist' : 'seeSight')), { s: nameOf(b.p) }), 4);
+      heart(p, isFood ? '💛' : isClinic ? '🦷' : '✨');
       p.eatEmoji = b.p.emoji; p.eatT = p.wait * 0.8;
-      if (p.owner || Math.random() < 0.4) addLog(fill(tx(isFood ? 'logEat' : 'logSee'), { n: esc(personName(p)), s: esc(nameOf(b.p)), e: b.p.emoji }));
+      if (p.owner || Math.random() < 0.4) addLog(fill(tx(isFood ? 'logEat' : isClinic ? 'logDentist' : 'logSee'), { n: esc(personName(p)), s: esc(nameOf(b.p)), e: b.p.emoji }));
     } else p.wait = 2 + Math.random() * 3;
   }
   function nextTarget(p) {
@@ -557,6 +563,180 @@
     }
     g.beginPath(); g.moveTo(34, 0); g.lineTo(34, -26); g.stroke(); poly([[34, -26], [46, -22], [34, -17]], '#e8503a');
   }
+
+  /* ---------- the dentist: a mint clinic with a smiling tooth sign, Dr. Huang at the door ---------- */
+  // Each click plays one of six little shows, never the same one twice in a row.
+  const CLINIC_SHOWS = ['brush', 'germ', 'floss', 'shine', 'sticker', 'fairy'];
+  const SHOW_FX = { brush: '🪥', germ: '⚡', floss: '🎵', shine: '✨', sticker: '⭐', fairy: '🧚' };
+  const SHOW_LEN = 2.8; const TY = -72; // the tooth sign's centre, in the building's local coordinates
+  const clinic = { show: null, t0: -99, last: -1 };
+  const doc = { say: '', sayT: 0, sx: undefined, sy: 0, sk: 1, side: true }; // Dr. Huang's speech bubble
+  const clock = () => performance.now() / 1000; // keeps running while the crowd is paused
+  const ease = (u) => 1 - (1 - clamp(u, 0, 1)) ** 3;
+  function toothPath(s) {
+    g.beginPath(); g.moveTo(-10 * s, -8 * s);
+    g.bezierCurveTo(-12 * s, -15 * s, -4 * s, -15 * s, 0, -11 * s); g.bezierCurveTo(4 * s, -15 * s, 12 * s, -15 * s, 10 * s, -8 * s);
+    g.bezierCurveTo(10 * s, 0, 8 * s, 4 * s, 7 * s, 12 * s); g.quadraticCurveTo(5 * s, 15 * s, 3 * s, 12 * s);
+    g.lineTo(1.5 * s, 5 * s); g.quadraticCurveTo(0, 3 * s, -1.5 * s, 5 * s);
+    g.lineTo(-3 * s, 12 * s); g.quadraticCurveTo(-5 * s, 15 * s, -7 * s, 12 * s); g.bezierCurveTo(-8 * s, 4 * s, -10 * s, 0, -10 * s, -8 * s); g.closePath();
+  }
+  function drawTooth(x, y, s, rot, face) {
+    g.save(); g.translate(x, y); g.rotate(rot);
+    toothPath(s); g.fillStyle = '#ffffff'; g.fill(); g.stroke();
+    g.save(); g.strokeStyle = '#cdeefc'; g.lineWidth = 2.2; g.beginPath(); g.arc(-4 * s, -5 * s, 4 * s, Math.PI * 1.05, Math.PI * 1.5); g.stroke(); g.restore();
+    const ey = -4 * s; g.fillStyle = INK;
+    const dot = (ex) => { g.beginPath(); g.arc(ex, ey, 1.5 * s, 0, TAU); g.fill(); };
+    const shut = (ex) => { g.beginPath(); g.arc(ex, ey + 1.2 * s, 1.8 * s, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); };
+    if (face === 'happy') { shut(-4 * s); shut(4 * s); } else if (face === 'wink') { shut(-4 * s); dot(4 * s); } else { dot(-4 * s); dot(4 * s); }
+    if (face === 'wow') { ell(0, 1.2 * s, 1.8 * s, 2.3 * s, '#e8503a', true); }
+    else { g.beginPath(); g.arc(0, -0.6 * s, 3.2 * s, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
+    g.fillStyle = 'rgba(255,120,150,.5)'; g.beginPath(); g.arc(-6.6 * s, -0.6 * s, 1.7 * s, 0, TAU); g.arc(6.6 * s, -0.6 * s, 1.7 * s, 0, TAU); g.fill();
+    g.restore();
+  }
+  // Dr. Huang: white coat, long dark hair that sways, a pink bow. She waves while a show plays.
+  function drawDoctor(x, y, T, act) {
+    g.save(); g.translate(x, y);
+    const HAIR = '#2f2230'; const sway = Math.sin(T * 1.6) * 1.2; const hop = act ? -Math.abs(Math.sin(T * 7)) * 2 : 0; const hy = -28 + hop;
+    ell(0, 0, 8, 3, 'rgba(0,0,0,.2)');
+    g.beginPath(); g.moveTo(-7.5, hy - 2); g.quadraticCurveTo(-10.5 + sway, hy + 12, -8 + sway, -8 + hop);
+    g.quadraticCurveTo(sway, -5.5 + hop, 8 + sway, -8 + hop); g.quadraticCurveTo(10.5 + sway, hy + 12, 7.5, hy - 2); g.closePath();
+    g.fillStyle = HAIR; g.fill(); g.stroke();
+    g.save(); g.lineWidth = 3.4; g.strokeStyle = '#3b3a4a'; g.beginPath(); g.moveTo(-2.4, -8); g.lineTo(-2.4, -0.5); g.moveTo(2.4, -8); g.lineTo(2.4, -0.5); g.stroke(); g.restore();
+    poly([[-6, -21 + hop], [6, -21 + hop], [7.5, -6], [-7.5, -6]], '#ffffff');
+    poly([[-3, -21 + hop], [3, -21 + hop], [0, -16.5 + hop]], '#7fd6c2');
+    box(2, -14 + hop, 3.4, 3.4, '#ffffff', 0.8);
+    const arm = (sx_, sy_, th, len) => { const ex = sx_ + Math.sin(th) * len; const ey = sy_ + Math.cos(th) * len;
+      g.save(); g.lineWidth = 3.2; g.strokeStyle = '#dfe6ea'; g.beginPath(); g.moveTo(sx_, sy_); g.lineTo(ex, ey); g.stroke(); g.restore();
+      ell(ex, ey, 1.8, 1.8, '#ffe0c2', true); return [ex, ey]; };
+    const [mx, my] = arm(-6, -18 + hop, -0.5, 6.5); // dental mirror in her left hand
+    g.save(); g.lineWidth = 1.2; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx - 2, my - 6); g.stroke(); g.restore(); ell(mx - 2.4, my - 7.6, 2, 2, '#cfe8f5', true);
+    arm(6, -18 + hop, act ? 2.6 + Math.sin(T * 12) * 0.45 : 0.3, 7);
+    ell(0, hy, 7.6, 7.6, '#ffe0c2', true);
+    g.fillStyle = HAIR;
+    [-1, 1].forEach((sd) => { g.beginPath(); g.moveTo(sd * 7.6, hy - 1); g.quadraticCurveTo(sd * 9.4, hy + 6, sd * 7.2, hy + 10.5); g.lineTo(sd * 5.6, hy + 9.5); g.quadraticCurveTo(sd * 6.6, hy + 4, sd * 5.4, hy - 1); g.closePath(); g.fill(); g.stroke(); });
+    g.beginPath(); g.arc(0, hy, 7.8, Math.PI, TAU); g.quadraticCurveTo(5, hy - 5.5, 0.5, hy - 4); g.quadraticCurveTo(-4.5, hy - 3, -7.8, hy); g.closePath(); g.fill(); g.stroke();
+    poly([[5.4, hy - 6.6], [9.6, hy - 9.6], [9.6, hy - 3.6]], '#ff7eb6'); poly([[5.4, hy - 6.6], [1.4, hy - 9.8], [1.6, hy - 3.6]], '#ff7eb6'); ell(5.4, hy - 6.6, 1.5, 1.5, '#ff4f9a', true);
+    const blink = (T % 3.7) < 0.12;
+    [-2.7, 2.7].forEach((ex) => {
+      if (blink) { g.beginPath(); g.moveTo(ex - 1.3, hy + 1); g.lineTo(ex + 1.3, hy + 1); g.stroke(); return; }
+      ell(ex, hy + 0.8, 1.35, 1.8, INK); ell(ex + 0.45, hy + 0.2, 0.5, 0.5, '#ffffff');
+    });
+    g.beginPath(); g.arc(0, hy + 3, 2.1, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+    g.fillStyle = 'rgba(255,120,140,.5)'; g.beginPath(); g.arc(-4.9, hy + 3.3, 1.7, 0, TAU); g.arc(4.9, hy + 3.3, 1.7, 0, TAU); g.fill();
+    g.restore();
+  }
+  function drawGerm(x, y, r, angry) {
+    g.save(); g.translate(x, y);
+    for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + time; ell(Math.cos(a) * r * 1.15, Math.sin(a) * r * 1.15, r * 0.28, r * 0.28, '#6cbf3c', true); }
+    ell(0, 0, r, r, '#8fd14f', true);
+    g.fillStyle = INK; g.beginPath(); g.arc(-r * 0.35, -r * 0.15, r * 0.16, 0, TAU); g.arc(r * 0.35, -r * 0.15, r * 0.16, 0, TAU); g.fill();
+    if (angry) { g.beginPath(); g.moveTo(-r * 0.6, -r * 0.55); g.lineTo(-r * 0.15, -r * 0.35); g.moveTo(r * 0.6, -r * 0.55); g.lineTo(r * 0.15, -r * 0.35); g.stroke(); }
+    g.beginPath(); g.arc(0, r * 0.35, r * 0.3, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+    g.restore();
+  }
+  function drawShow(sh, u, T) {
+    if (sh === 'brush') {
+      const bx = Math.sin(u * TAU * 5) * 10; g.save(); g.translate(bx + 4, TY + 4); g.rotate(-0.45);
+      box(0, -2, 26, 4.5, '#ff7eb6', 2); box(-11, -3, 12, 6, '#ffffff', 1.5); box(-11, -8, 12, 5, '#7fd6f5', 1); g.restore();
+      for (let i = 0; i < 9; i++) {
+        const ph = (u * 1.8 + i / 9) % 1; const x = ((i * 37) % 34) - 17 + Math.sin(T * 3 + i) * 3; const y = TY + 8 - ph * 46;
+        g.globalAlpha = 1 - ph; ell(x, y, 2 + (i % 3), 2 + (i % 3), 'rgba(215,243,255,.95)', true); g.globalAlpha = 1;
+      }
+    } else if (sh === 'germ') {
+      if (u < 0.55) { const pop = ease(u / 0.15); drawGerm(16 + Math.sin(T * 14) * 2 * (u > 0.15), TY - 4 - pop * 12, 7 * pop + 0.01, true); }
+      if (u > 0.42 && u < 0.6) { // zap from the doctor's mirror
+        g.save(); g.strokeStyle = '#ffe14d'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(24, -40);
+        for (let i = 1; i <= 4; i++) g.lineTo(24 - 2 * i + (i % 2 ? 5 : -5), -40 + ((TY - 16) + 40) * (i / 4)); g.stroke(); g.restore();
+      }
+      if (u >= 0.55) { const d = ease((u - 0.55) / 0.45) * 30; g.globalAlpha = 1 - clamp((u - 0.75) / 0.25, 0, 1);
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; emoji('⭐', 16 + Math.cos(a) * d, TY - 16 + Math.sin(a) * d * 0.8, 10); } g.globalAlpha = 1; }
+    } else if (sh === 'floss') {
+      const w = Math.sin(u * TAU * 4) * 8; g.save(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.4;
+      g.beginPath(); g.moveTo(-24, TY - 18 + w); g.quadraticCurveTo(0, TY + 6 - w, 24, TY - 18 - w); g.stroke();
+      g.strokeStyle = '#5cc8b0'; g.lineWidth = 1; g.stroke(); g.restore();
+      ['🎵', '🎶', '🎵'].forEach((n, i) => { const ph = (u * 1.5 + i / 3) % 1; g.globalAlpha = 1 - ph; emoji(n, (i - 1) * 22 + Math.sin(T * 4 + i) * 4, TY - 20 - ph * 30, 11); });
+      g.globalAlpha = 1;
+    } else if (sh === 'shine') {
+      const a = Math.sin(Math.PI * clamp(u * 1.2, 0, 1)); g.save(); g.globalAlpha = a; g.strokeStyle = '#ffd83d'; g.lineWidth = 3;
+      for (let i = 0; i < 12; i++) { const an = (i / 12) * TAU + T * 1.5; const r0 = 24; const r1 = 30 + 8 * a + (i % 2) * 6;
+        g.beginPath(); g.moveTo(Math.cos(an) * r0, TY + Math.sin(an) * r0); g.lineTo(Math.cos(an) * r1, TY + Math.sin(an) * r1); g.stroke(); }
+      g.restore();
+      [[-26, TY - 20], [24, TY - 26], [28, TY + 10], [-24, TY + 12]].forEach(([x, y], i) => { g.globalAlpha = Math.max(0, Math.sin(T * 8 + i * 1.7)) * a; emoji('✨', x, y, 11); });
+      g.globalAlpha = 1;
+    } else if (sh === 'sticker') {
+      const COL = ['#ff7eb6', '#ffd83d', '#7fd6f5', '#8fd14f', '#b89cff', '#ff9a52'];
+      for (let i = 0; i < 26; i++) {
+        const x = ((i * 53) % 90) - 45; const y = -130 + ((u * 150 + i * 9) % 150); const rot = T * 5 + i;
+        g.save(); g.translate(x + Math.sin(T * 3 + i) * 4, y); g.rotate(rot); g.fillStyle = COL[i % COL.length]; g.fillRect(-2.5, -1.5, 5, 3); g.restore();
+      }
+      const st = u < 0.25 ? 2.4 - 1.4 * ease(u / 0.25) : 1; g.save(); g.translate(-14, -24); g.scale(st, st); g.rotate(-0.2);
+      emoji('🌟', 0, 0, 16); g.font = `800 7px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#e8503a'; g.strokeStyle = '#ffffff'; g.lineWidth = 2.5;
+      g.strokeText(tx('braveSticker'), 0, 12); g.fillText(tx('braveSticker'), 0, 12); g.restore();
+    } else if (sh === 'fairy') {
+      const e = ease(u / 0.7); const fxp = (v) => [-70 + 95 * v, TY - 44 + Math.sin(v * Math.PI) * -22 + Math.sin(v * 18) * 3];
+      for (let j = 6; j >= 1; j--) { const v = e - j * 0.05; if (v <= 0) continue; const [x, y] = fxp(v); g.globalAlpha = (1 - j / 7) * (1 - clamp((u - 0.85) / 0.15, 0, 1)); emoji('✨', x, y + 4, 7 + j * 0.3); }
+      g.globalAlpha = 1 - clamp((u - 0.85) / 0.15, 0, 1); const [fx_, fy_] = fxp(e); emoji('🧚', fx_, fy_, 16); g.globalAlpha = 1;
+      if (u > 0.45) { const d = clamp((u - 0.45) / 0.3, 0, 1); const bounce = u > 0.75 ? Math.abs(Math.sin((u - 0.75) * 18)) * 6 * (1 - (u - 0.75) * 4) : 0;
+        const [cx, cy] = fxp(ease(0.45 / 0.7)); emoji('🪙', cx + (4 - cx) * d, cy + (-6 - cy) * d * d - bounce, 11); }
+    }
+  }
+  function drawClinic(b, night, X, Y, k) {
+    const T = clock(); const live = clinic.show && T - clinic.t0 < SHOW_LEN; const sh = live ? clinic.show : null; const u = live ? (T - clinic.t0) / SHOW_LEN : 0;
+    ell(6, 2, 44, 9, 'rgba(0,0,0,.18)');
+    box(-30, -38, 60, 38, '#fbfffe');
+    poly([[30, 0], [38, -5], [38, -43], [30, -38]], '#d5efe9');
+    box(-30, -15, 60, 4, '#bdeee2');
+    box(-25, -32, 14, 12, night > 0.2 ? '#ffe9a8' : '#bfe6f7', 3); box(11, -32, 14, 12, night > 0.2 ? '#ffe9a8' : '#bfe6f7', 3);
+    box(-7, -24, 14, 24, '#7fd6c2', 3); emoji('🦷', 0, -15, 8);
+    poly([[33, -38], [41, -43], [41, -50], [33, -46]], '#3fa78f'); box(-33, -47, 66, 9, '#5cc8b0', 3);
+    g.font = `800 7px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.fillText('🏆 No.1', 0, -42.5);
+    g.beginPath(); g.moveTo(0, -47); g.lineTo(0, -56); g.stroke();
+    // the big smiling tooth sign; each show moves it a little differently
+    let rot = 0; let sc = 1.4; let dy = Math.sin(T * 2) * 1.5; let face = 'smile';
+    if (sh === 'floss') { rot = Math.sin(u * TAU * 4) * 0.22; dy -= Math.abs(Math.sin(u * TAU * 4)) * 4; face = 'happy'; }
+    else if (sh === 'shine') { sc *= 1 + 0.3 * Math.sin(Math.PI * clamp(u * 1.2, 0, 1)); face = u > 0.25 && u < 0.8 ? 'wink' : 'smile'; }
+    else if (sh === 'germ') face = u < 0.55 ? 'wow' : 'happy';
+    else if (sh === 'brush') { rot = Math.sin(u * TAU * 5) * 0.05; face = 'happy'; }
+    else if (sh === 'sticker') { sc *= 1 + Math.sin(clamp(u * 3, 0, 1) * Math.PI) * 0.15; face = 'happy'; }
+    else if (sh === 'fairy') face = u > 0.7 ? 'happy' : 'wow';
+    if (night > 0.2) lights.push([0, TY, 46, '190,255,240']);
+    drawTooth(0, TY + dy, sc, rot, face);
+    emoji('👑', 0, TY + dy - 19 * sc + Math.sin(T * 2.4) * 1.2, 13);
+    if (!sh) [[-24, TY - 12, 0], [24, TY + 4, 1.9]].forEach(([x, y, o]) => { g.globalAlpha = Math.max(0, Math.sin(T * 2.2 + o)); emoji('✨', x, y, 10); g.globalAlpha = 1; });
+    drawDoctor(22, 9, T, !!sh);
+    if (sh) drawShow(sh, u, T);
+    doc.sx = X + 22 * k; doc.sy = Y + 9 * k; doc.sk = Math.max(k, 0.6);
+  }
+  function tone(a, out, t, f, dur, type, amp, f2) {
+    const o = a.createOscillator(); const gn = a.createGain(); o.type = type || 'sine';
+    o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(amp || 0.3, t + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(gn); gn.connect(out); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function playShow(kind) {
+    const a = audioCtx(); if (!a) return;
+    const out = a.createGain(); out.gain.value = 0.35; out.connect(a.destination); const t0 = a.currentTime + 0.02;
+    if (kind === 'brush') for (let i = 0; i < 10; i++) {
+      const n = a.createBufferSource(); n.buffer = noiseBuf(a, 0.1); const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = i % 2 ? 3200 : 2400; f.Q.value = 1.2;
+      const gn = a.createGain(); const t = t0 + i * 0.15; gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.6, t + 0.03); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+      n.connect(f); f.connect(gn); gn.connect(out); n.start(t);
+    }
+    else if (kind === 'germ') { tone(a, out, t0, 260, 0.25, 'square', 0.15, 520); tone(a, out, t0 + 0.3, 520, 0.2, 'square', 0.12, 240); tone(a, out, t0 + 1.2, 1400, 0.3, 'sawtooth', 0.2, 160); [1047, 1319, 1568].forEach((f, i) => tone(a, out, t0 + 1.6 + i * 0.08, f, 0.35, 'sine', 0.25)); }
+    else if (kind === 'floss') [523, 659, 784, 659, 880, 784, 659, 523].forEach((f, i) => tone(a, out, t0 + i * 0.17, f, 0.2, 'triangle', 0.3));
+    else if (kind === 'shine') [1568, 2093, 2637, 3136].forEach((f, i) => tone(a, out, t0 + i * 0.07, f, 1.1, 'sine', 0.2));
+    else if (kind === 'sticker') { tone(a, out, t0, 900, 0.09, 'sine', 0.4, 220); tone(a, out, t0 + 0.15, 1319, 0.5, 'sine', 0.25); tone(a, out, t0 + 0.27, 1760, 0.7, 'sine', 0.25); }
+    else if (kind === 'fairy') [2637, 2349, 2093, 1760, 1568, 1319, 1175, 1047].forEach((f, i) => tone(a, out, t0 + i * 0.09, f, 0.5, 'sine', 0.18));
+  }
+  function startClinicShow(b) {
+    let i; do { i = Math.floor(Math.random() * CLINIC_SHOWS.length); } while (i === clinic.last);
+    clinic.last = i; const kind = CLINIC_SHOWS[i];
+    if (!reduceMotion) { clinic.show = kind; clinic.t0 = clock(); }
+    doc.say = pick(tx('docShow')[kind]); doc.sayT = 3.4;
+    for (let j = 0; j < 4; j++) fx.push({ x: b.x + 22 + (Math.random() - 0.5) * 20, y: b.y + 9, z: 40, vz: 20 + Math.random() * 18, life: 1.8, ch: j % 2 ? SHOW_FX[kind] : '🦷' });
+    playShow(kind);
+    complain(b, 'cheerDentist', 'cheerEmp');
+    addLog(fill(tx('logShow'), { s: esc(nameOf(b.p)), e: SHOW_FX[kind] }), '', true);
+  }
   function drawBuilding(b) {
     const X = sx(b.x); const Y = sy(b.y + 6);
     if (!onScreen(X, Y, 130 * cam.z)) { b.hit = null; return; }
@@ -571,6 +751,7 @@
       case 'gate': drawGate(b, night); break;
       case 'paifang': drawPaifang(b, night); break;
       case 'army': drawArmy(); break;
+      case 'clinic': drawClinic(b, night, X, Y, k); break;
       default: drawHall(b, night);
     }
     if (b.p.type === 'sight') { // emoji badge floating above landmarks
@@ -898,8 +1079,9 @@
     if (p.sayT <= 0 || !p.say || p.sx === undefined || !onScreen(p.sx, p.sy, 80)) return;
     const k = p.sk; const size = clamp(12 * Math.max(cam.z, 0.7), 11, 15);
     g.font = `500 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    // side bubbles (Dr. Huang's) hang to the right of the speaker so they don't hide the tooth sign
     const lines = wrapText(p.say, 150); const w = Math.max(...lines.map((l) => g.measureText(l).width)) + 16; const lh = size + 3; const h = lines.length * lh + 10;
-    const x = clamp(p.sx, w / 2 + 4, W - w / 2 - 4); const yb = p.sy - 40 * k - 4; const a = Math.min(1, p.sayT * 1.5);
+    const x = clamp(p.sx + (p.side ? w / 2 - 14 : 0), w / 2 + 4, W - w / 2 - 4); const yb = p.sy - 40 * k - 4; const a = Math.min(1, p.sayT * 1.5);
     g.save(); g.globalAlpha = a;
     rr(x - w / 2, yb - h, w, h, 10); g.fillStyle = p.owner ? '#fff3c4' : '#ffffff'; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
     g.beginPath(); g.moveTo(p.sx - 5, yb - 1); g.lineTo(p.sx, yb + 6); g.lineTo(p.sx + 5, yb - 1); g.fillStyle = p.owner ? '#fff3c4' : '#ffffff'; g.fill();
@@ -908,7 +1090,7 @@
     g.restore();
   }
   const LABEL_AT = (() => {
-    const at = { core: [380, -250] };
+    const at = { core: [380, -250], weiyang: [-440, -900] }; // Weiyang's title sits beside the clinic, clear of its tall sign
     ORDER.forEach((k) => {
       if (at[k]) return; const mem = buildings.filter((b) => b.dist === k);
       at[k] = [mem.reduce((a, b) => a + b.x, 0) / mem.length, Math.min(...mem.map((b) => b.y)) - (k === 'trip' ? 140 : k === 'daming' ? 100 : 90)];
@@ -934,12 +1116,12 @@
       if (onScreen(X, Y, 80)) { const r = pillRect(text, X, Y, 12); if (free(r)) { pill(text, X, Y, { size: 12, bg: '#e9e3ff' }); taken.push(r); } }
     }
     // place names: landmarks first, then food; overlapping tags are skipped
-    const list = [...buildings].sort((a, b) => (selId === b.id) - (selId === a.id) || (hoverB === b) - (hoverB === a) || (b.p.type === 'sight') - (a.p.type === 'sight') || a.y - b.y);
+    const list = [...buildings].sort((a, b) => (selId === b.id) - (selId === a.id) || (hoverB === b) - (hoverB === a) || (b.p.type !== 'food') - (a.p.type !== 'food') || a.y - b.y);
     for (const b of list) {
       const forced = hoverB === b || selId === b.id;
-      const show = forced || (labelsOn && (b.p.type === 'sight' ? cam.z >= 0.55 : cam.z >= 1.1));
+      const show = forced || (labelsOn && (b.p.type !== 'food' ? cam.z >= 0.55 : cam.z >= 1.1));
       if (!show || !b.hit) continue;
-      const x = b.hit.x + b.hit.w / 2; const y = b.hit.y - (b.p.type === 'sight' ? 14 * cam.z : 0); const r = pillRect(nameOf(b.p), x, y, 13);
+      const x = b.hit.x + b.hit.w / 2; const y = b.hit.y - (b.p.type !== 'food' ? 14 * cam.z : 0); const r = pillRect(nameOf(b.p), x, y, 13);
       if (!forced && !free(r)) continue;
       pill(nameOf(b.p), x, y, { size: 13, bg: selId === b.id ? '#ffe680' : undefined }); taken.push(r);
     }
@@ -1006,14 +1188,14 @@
 
     drawPlanRoute();
     drawLabels();
-    people.forEach(drawBubble);
+    people.forEach(drawBubble); drawBubble(doc);
   }
 
   let last = performance.now(); let uiClock = 0; let chatT = 0;
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; lastDt = dt;
     if (!paused) { time += dt; updatePeople(dt, time); moveBoats(dt); chatT += dt; if (chatT > 0.7) { chatT = 0; chatter(time); } }
-    updateEnv(dt);
+    updateEnv(dt); if (doc.sayT > 0) doc.sayT -= dt;
     if (followP) { cam.tx = followP.x; cam.ty = followP.y - 8; }
     const e = reduceMotion ? 1 : 1 - Math.exp(-dt * 6);
     cam.x += (cam.tx - cam.x) * e; cam.y += (cam.ty - cam.y) * e; cam.z += (cam.tz - cam.z) * e; cam.tilt += (cam.ttilt - cam.tilt) * e;
@@ -1140,12 +1322,12 @@
   }
   const TOWER_SOUND = { belltower: playBell, drumtower: playDrum };
   // people nearby complain about the noise, one after another
-  function complain(b, kind) {
+  function complain(b, kind, empKind) {
     const near = people.map((p) => ({ p, d: Math.hypot(p.x - b.x, (p.y - b.y) * 1.3) })).sort((u, v) => u.d - v.d);
     let pick_ = near.filter((o) => o.d < 320).slice(0, 4);
     if (pick_.length < 2) pick_ = near.slice(0, 2);
     pick_.forEach((o, i) => {
-      const p = o.p; const lines = p.owner ? tx('noiseEmp') : tx(kind);
+      const p = o.p; const lines = p.owner ? tx(empKind || 'noiseEmp') : tx(kind);
       p.replyAt = time + 0.7 + i * 0.8 + Math.random() * 0.5; p.replyTxt = pick(lines);
       p.wait = Math.max(p.wait, 4); p.cool = Math.max(p.cool, 6); p.moving = false;
     });
@@ -1153,6 +1335,7 @@
 
   function selectBuilding(b, opts) {
     if (TOWER_SOUND[b.id] && audioCtx()) { TOWER_SOUND[b.id](); complain(b, b.id === 'belltower' ? 'noiseBell' : 'noiseDrum'); }
+    if (b.kind.k === 'clinic') startClinicShow(b);
     selId = b.id; if (!(opts && opts.noFly)) { flyTo(b.x, b.y - 24, 1.3); }
     if (isMobile()) { closePanel('drawer'); closePanel('plan'); }
     renderCard(); highlightList();
@@ -1165,7 +1348,7 @@
       `<button class="x" type="button" aria-label="${esc(tx('close'))}">×</button>` +
       `<div class="sign" style="background:${d.c}">${p.emoji}</div>` +
       `<div class="body"><h2 lang="${lang}">${esc(nameOf(p))}</h2><div class="sub" lang="${lang === 'zh' ? 'en' : 'zh'}">${esc(subOf(p))}</div>` +
-      `<div class="tags"><span class="tag" style="background:${mix(d.c, '#ffffff', 0.55)}">${esc(tx('districts')[b.dist])}</span><span class="tag">${esc(typeLabel(p))}${p.far ? ' · ' + esc(tx('dayTrip')) : ''}</span></div>` +
+      `<div class="tags"><span class="tag" style="background:${mix(d.c, '#ffffff', 0.55)}">${esc(tx('districts')[b.dist])}</span><span class="tag">${esc(typeLabel(p))}${p.far ? ' · ' + esc(tx('dayTrip')) : ''}</span>${p.best ? `<span class="tag best">${esc(tx('bestBadge'))}</span>` : ''}</div>` +
       `<p>${esc(placeText(p, 'blurb'))}</p><div class="tip">💡 ${esc(placeText(p, 'tip'))}</div>` +
       `<div class="acts"><button class="btn" data-act="fav" type="button">${esc(tx(fav ? 'saved' : 'save'))}</button>` +
       `<button class="btn" data-act="route" type="button">${esc(tx(inRoute ? 'inRoute' : 'addRoute'))}</button>` +
@@ -1245,7 +1428,7 @@
   $('q').addEventListener('input', (e) => { query = e.target.value; buildList(); });
 
   /* ---------- route planner ---------- */
-  const DUR = { terracotta: 180, huaqing: 90, citywall: 90, belltower: 30, drumtower: 30, muslimquarter: 60, mosque: 40, smallgoose: 45, beilin: 60, museum: 120, biggoose: 60, everbright: 45, tangparadise: 120, daming: 90 };
+  const DUR = { dentist: 60, terracotta: 180, huaqing: 90, citywall: 90, belltower: 30, drumtower: 30, muslimquarter: 60, mosque: 40, smallgoose: 45, beilin: 60, museum: 120, biggoose: 60, everbright: 45, tangparadise: 120, daming: 90 };
   const MODES = { walk: [4.5, 0], bike: [12, 3], metro: [20, 12], taxi: [24, 6] };
   const PACES = { fast: 0.7, normal: 1, slow: 1.4 };
   const STARTS = { bell: { lat: 34.2610, lng: 108.9423 }, station: { lat: 34.2656, lng: 108.9622 } };

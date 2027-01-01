@@ -233,6 +233,36 @@ button { font: inherit; color: inherit; }
   background: radial-gradient(ellipse at center, #ffe680 0 35%, var(--yellow) 36%); border: 3px solid var(--ink); border-radius: 50%;
   animation: coin 1.2s ease-out infinite; z-index: -1;
 }
+/* The dentist: a shiny white tooth tile with a gold crown. Each click plays a random "show". */
+.pin--clinic {
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0 40%, #e6fbf6 41%); border: var(--border); border-radius: 14px 14px 18px 18px;
+  box-shadow: inset -4px -4px 0 rgba(92, 200, 176, .45), 3px 3px 0 rgba(45, 42, 50, .85), 0 0 0 4px #ffc93c;
+}
+.pin--clinic .pin__face { font-size: 24px; }
+.pin__crown { position: absolute; top: -17px; left: 50%; transform: translateX(-50%) rotate(-8deg); font-size: 17px; line-height: 1; animation: crownBob 2.4s ease-in-out infinite; }
+.pin--clinic::after { /* idle twinkle */
+  content: '✨'; position: absolute; right: -12px; top: -6px; font-size: 14px; animation: twinkle 1.8s ease-in-out infinite;
+}
+.pin-wrap.is-active .pin--clinic { background: radial-gradient(circle at 35% 30%, #ffffff 0 40%, #fff7c2 41%); }
+.pin-wrap.is-active .pin--clinic::after { content: '✨'; background: none; border: 0; width: auto; height: auto; left: auto; right: -12px; top: -6px; border-radius: 0; z-index: 1; animation: twinkle 1.8s ease-in-out infinite; }
+.pin__fx { position: absolute; left: 50%; top: 0; width: 0; height: 0; pointer-events: none; }
+.pin__fx span { position: absolute; left: -10px; top: -10px; font-size: 20px; line-height: 1; opacity: 0; animation: fxFloat 1.6s ease-out forwards; }
+.pin.show--brush { animation: scrub .18s ease-in-out 8 !important; }
+.pin.show--shine { animation: shine 1.4s ease-out !important; }
+.pin.show--germ { animation: wobble .5s ease-in-out 3 !important; }
+.pin.show--fairy { animation: floaty 1.8s ease-in-out !important; }
+.pin.show--dance { animation: dance .45s ease-in-out 4 !important; }
+.pin.show--sticker { animation: stamp .6s cubic-bezier(.3, 1.8, .5, 1) 2 !important; }
+@keyframes crownBob { 0%, 100% { transform: translateX(-50%) rotate(-8deg); } 50% { transform: translateX(-50%) translateY(-3px) rotate(6deg); } }
+@keyframes twinkle { 0%, 100% { opacity: .2; transform: scale(.6) rotate(0); } 50% { opacity: 1; transform: scale(1.1) rotate(25deg); } }
+@keyframes fxFloat { 0% { opacity: 0; transform: translate(0, 0) scale(.4); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 0), -64px) scale(1.2) rotate(20deg); } }
+@keyframes scrub { 0%, 100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(-4px) rotate(-6deg); } 75% { transform: translateX(4px) rotate(6deg); } }
+@keyframes shine { 0% { transform: scale(1); filter: brightness(1); } 30% { transform: scale(1.35) rotate(-6deg); filter: brightness(1.35) drop-shadow(0 0 10px #fff3a0); } 100% { transform: scale(1); filter: brightness(1); } }
+@keyframes wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg) scale(.95); } 75% { transform: rotate(14deg) scale(1.05); } }
+@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px) rotate(8deg); } }
+@keyframes dance { 0%, 100% { transform: translateX(0) skewX(0); } 25% { transform: translateX(-6px) skewX(12deg); } 75% { transform: translateX(6px) skewX(-12deg); } }
+@keyframes stamp { 0% { transform: scale(1); } 40% { transform: scale(1.4, .7); } 100% { transform: scale(1); } }
 @keyframes bump { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(-9px); } 45% { transform: translateY(0); } }
 @keyframes coin { 0% { transform: translateY(8px) scaleX(1); opacity: 0; } 20% { opacity: 1; } 60% { transform: translateY(-34px) scaleX(.3); opacity: 1; } 100% { transform: translateY(-20px) scaleX(1); opacity: 0; } }
 
@@ -276,6 +306,16 @@ button { font: inherit; color: inherit; }
   border: 2px solid var(--ink); border-radius: 999px; background: var(--sky);
 }
 .card--food .card__tag { background: #b7ecd6; }
+.card--clinic { background: linear-gradient(160deg, #fffdf6 60%, #e6fbf6); }
+.card--clinic .card__emoji { background: #ffffff; box-shadow: 0 0 0 3px #ffc93c; }
+.card--clinic .card__tag { background: #c9f2e8; }
+.card__best {
+  align-self: flex-start; font-size: .8rem; font-weight: 700; padding: 2px 12px;
+  border: 2px solid var(--ink); border-radius: 999px; background: linear-gradient(90deg, #ffe680, #ffc93c, #ffe680);
+  background-size: 200% 100%; animation: goldShine 3s linear infinite; box-shadow: 2px 2px 0 var(--ink);
+}
+@keyframes goldShine { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .card__best, .pin__crown, .pin--clinic::after { animation: none; } }
 .card__blurb { font-size: .95rem; }
 .card__tip { font-size: .88rem; padding: 6px 10px; background: var(--cream); border: 2px dashed var(--ink); border-radius: 12px; }
 

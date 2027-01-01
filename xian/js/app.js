@@ -32,7 +32,7 @@
   // In Chinese mode the Chinese name leads and the English name is the subtitle.
   const nameOf = (p) => (lang === 'zh' ? p.zh : p.name);
   const subNameOf = (p) => (lang === 'zh' ? p.name : p.zh);
-  const tagOf = (p) => t(p.type === 'food' ? 'tagFood' : 'tagSight');
+  const tagOf = (p) => t(p.type === 'food' ? 'tagFood' : p.type === 'clinic' ? 'tagClinic' : 'tagSight');
 
   function applyStaticText() {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
@@ -95,8 +95,9 @@
 
   function makeMarker(p) {
     // Sights are "?" blocks, food stops are warp pipes (see .pin styles in css/style.css).
+    // The dentist is a smiling tooth wearing a crown.
     const icon = L.divIcon({
-      html: `<div class="pin pin--${p.type}"><span class="pin__rim"></span><span class="pin__face" aria-hidden="true">${p.emoji}</span></div>`,
+      html: `<div class="pin pin--${p.type}"><span class="pin__rim"></span><span class="pin__face" aria-hidden="true">${p.emoji}</span>${p.type === 'clinic' ? '<span class="pin__crown" aria-hidden="true">👑</span><span class="pin__fx" aria-hidden="true"></span>' : ''}</div>`,
       className: 'pin-wrap',
       iconSize: [44, 48],
       iconAnchor: [22, 46],
@@ -120,6 +121,7 @@
           `<span class="card__emoji" aria-hidden="true">${p.emoji}</span>` +
           `<span><span class="card__name" lang="${lang}">${esc(nameOf(p))}</span><br><span class="card__zh" lang="${lang === 'zh' ? 'en' : 'zh'}">${esc(subNameOf(p))}</span></span>` +
         `</span>` +
+        (p.best ? `<span class="card__best">${esc(t('bestBadge'))}</span>` : '') +
         `<span class="card__tag">${esc(tagOf(p))}${p.far ? esc(t('dayTrip')) : ''}</span>` +
         `<span class="card__blurb">${esc(placeText(p, 'blurb'))}</span>` +
         `<span class="card__tip">💡 ${esc(placeText(p, 'tip'))}</span>` +
@@ -183,9 +185,38 @@
     }
   }
 
+  // Each click on the dentist plays a different little show (never the same one twice in a row).
+  const SHOWS = [
+    { cls: 'brush', fx: ['🪥', '🫧', '🫧', '✨'] },
+    { cls: 'shine', fx: ['✨', '⭐', '✨', '💫'] },
+    { cls: 'germ', fx: ['🦠', '💥', '⭐', '😁'] },
+    { cls: 'fairy', fx: ['🧚', '🪙', '✨', '💖'] },
+    { cls: 'dance', fx: ['🎵', '🦷', '🎶', '💃'] },
+    { cls: 'sticker', fx: ['⭐', '💖', '🏅', '🌈'] },
+  ];
+  let lastShow = -1;
+  function playShow(id) {
+    const p = PLACES.find((x) => x.id === id);
+    const el = markers.get(id)?.getElement();
+    if (!p || p.type !== 'clinic' || !el || reduceMotion) return;
+    let i; do { i = Math.floor(Math.random() * SHOWS.length); } while (i === lastShow && SHOWS.length > 1);
+    lastShow = i; const show = SHOWS[i];
+    const pin = el.querySelector('.pin'); const fx = el.querySelector('.pin__fx');
+    SHOWS.forEach((s) => pin.classList.remove('show--' + s.cls));
+    void pin.offsetWidth; // restart the animation
+    pin.classList.add('show--' + show.cls);
+    fx.replaceChildren(...show.fx.map((ch, k) => {
+      const s = document.createElement('span'); s.textContent = ch;
+      s.style.setProperty('--dx', `${(k - 1.5) * 18 + (Math.random() - 0.5) * 10}px`);
+      s.style.animationDelay = `${k * 0.12}s`; return s;
+    }));
+    clearTimeout(playShow.t); playShow.t = setTimeout(() => { pin.classList.remove('show--' + show.cls); fx.replaceChildren(); }, 2200);
+  }
+
   function select(id, { from } = {}) {
     const marker = markers.get(id);
     if (!marker) return;
+    setTimeout(() => playShow(id), from === 'map' ? 0 : 700); // after the map flies there from the list
     if (activeId && activeId !== id) setActiveClasses(activeId, false);
     activeId = id;
     setActiveClasses(id, true);
@@ -209,7 +240,7 @@
   function visible(p) { return filter === 'all' || p.type === filter; }
 
   function fitView() {
-    const pts = PLACES.filter((p) => visible(p) && !p.far).map((p) => [p.lat, p.lng]);
+    const pts = PLACES.filter((p) => visible(p) && !p.far && !p.nofit).map((p) => [p.lat, p.lng]);
     if (!pts.length) return;
     map.fitBounds(pts, { padding: [40, 40], maxZoom: 15, animate: !reduceMotion });
   }
