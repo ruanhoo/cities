@@ -30,3 +30,5 @@ Every page loads `shared/s.js`, which silently posts one ping per page view to a
     cd worker
     npx wrangler d1 execute cities-log --remote --command "SELECT ts, ip, city, country, device, browser, page FROM visits ORDER BY id DESC LIMIT 50"
     npx wrangler deploy      # after changing worker/src/index.js
+
+In a browser: `https://cities-log.ruanhoo.workers.dev/view?key=<VIEW_KEY>` (options: `days=30`, `bots=1`, `limit=500`). The key is a Worker secret; change it with `npx wrangler secret put VIEW_KEY`. Without the right key the page returns an empty 204 like every other request.
