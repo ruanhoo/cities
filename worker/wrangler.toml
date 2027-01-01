@@ -1,0 +1,8 @@
+name = "cities-log"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cities-log"
+database_id = "f5d181e2-d2c8-47e6-a238-e2df1c487cbf"
